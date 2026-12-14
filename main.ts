@@ -23,9 +23,10 @@ const dossier = {
     "Open game/index.html. Click a hero, move on glowing tiles, strike adjacent foes to shove them into flooded tiles, fire the hero skill when charged. End Turn advances enemies and raises the tide. Clear all foes to draft 1 of 3 relics and advance; bosses every 10th map.",
 };
 
-mkdirSync("/output", { recursive: true });
-writeFileSync("/output/dossier.json", JSON.stringify(dossier, null, 2) + "\n", {
+const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
+mkdirSync(outDir, { recursive: true });
+writeFileSync(outDir + "/dossier.json", JSON.stringify(dossier, null, 2) + "\n", {
   mode: 0o644,
 });
-chmodSync("/output/dossier.json", 0o644);
+chmodSync(outDir + "/dossier.json", 0o644);
 console.log(dossier.title);
