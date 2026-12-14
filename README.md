@@ -20,4 +20,4 @@ Turn-based grid tactics where **the sea eats the board**: every other round the 
 
 ## How to play
 
-Open `game/index.html` in a browser. Click a blue hero, click a glowing tile to move, click an adjacent foe to strike and shove it. **End Turn** lets enemies act and raises the tide. Clear every foe to draft a relic and advance to the next of the 240 maps.
+Open `game/index.html` in a browser. Click a blue hero, click a glowing tile to move, click an adjacent foe to strike and shove it, fire the hero skill when charged. **End Turn** lets enemies act and raises the tide. Clear every foe to draft a relic and advance to the next of the 240 maps.
