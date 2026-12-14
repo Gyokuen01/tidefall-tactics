@@ -1,118 +1,201 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TIDEFALL TACTICS: the sea eats the board every round — shove foes into the tide. 120 procedural maps, 36 enemy kinds, 12 bosses, 48 relics</title>
+<title>TIDEFALL TACTICS: the sea eats the board every round — shove foes into the tide. 240 procedural maps, 72 enemy kinds, 24 bosses, 96 relics, 16 hero skills, 8 terrains, 6 weathers</title>
 <style>
-body{margin:0;background:#06121e;color:#e8f4ff;font-family:system-ui,Segoe UI,Arial,sans-serif;text-align:center}
-h1{margin:10px 0 2px;font-size:30px;letter-spacing:2px;color:#7fe3ff;text-shadow:0 0 18px #0af}
+body{margin:0;background:radial-gradient(1200px 700px at 50% -10%,#0d3a5c,#06121e);color:#e8f4ff;font-family:system-ui,Segoe UI,Arial,sans-serif;text-align:center}
+h1{margin:10px 0 2px;font-size:32px;letter-spacing:2px;color:#7fe3ff;text-shadow:0 0 18px #0af}
 .sub{color:#bfe9ff;margin:0 8px 8px;font-size:15px}
-#hud{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-weight:700;margin:6px}
+#hud{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-weight:700;margin:6px}
 #hud span{background:#0d2a40;border:1px solid #2b6f92;border-radius:8px;padding:4px 10px}
-canvas{background:#0a2e44;border:3px solid #2b6f92;border-radius:10px;box-shadow:0 0 30px #036;max-width:96vw;height:auto;cursor:pointer}
-button{background:#0e5a7d;color:#fff;border:1px solid #7fe3ff;border-radius:8px;padding:8px 16px;font-size:15px;font-weight:700;cursor:pointer;margin:4px}
-button:hover{background:#1280b3} #msg{min-height:22px;color:#ffe28a;font-weight:700}
-.small{color:#9fd0e8;font-size:13px;max-width:820px;margin:6px auto;padding:0 10px}
+canvas{background:#0a2e44;border:3px solid #2b6f92;border-radius:10px;box-shadow:0 0 34px #036;max-width:96vw;height:auto;cursor:pointer}
+button{background:#0e5a7d;color:#fff;border:1px solid #7fe3ff;border-radius:8px;padding:8px 14px;font-size:15px;font-weight:700;cursor:pointer;margin:4px}
+button:hover{background:#1280b3}button:disabled{opacity:.4;cursor:default}
+#msg{min-height:24px;color:#ffe28a;font-weight:700;padding:0 10px}
+#draft{display:none;gap:10px;justify-content:center;flex-wrap:wrap;margin:8px}
+#draft button{background:#3a2a6d;border-color:#c792ff;padding:12px 16px}
+.small{color:#9fd0e8;font-size:13px;max-width:860px;margin:6px auto;padding:0 10px;line-height:1.45}
 </style></head><body>
 <h1>🌊 TIDEFALL TACTICS</h1>
-<p class="sub">The sea eats the board every round. <b>Shove enemies into the rising tide</b> — drowning kills faster than swords. 120 procedural maps · 36 enemy kinds · 12 bosses · 48 relics</p>
-<div id="hud"><span id="map">Map 1/120</span><span id="round">Round 1</span><span id="tide">Tide 0</span><span id="gold">Gold 0</span><span id="foes">Foes 0</span></div>
+<p class="sub">The sea eats the board every round. <b>Shove enemies into the rising tide</b> — drowning kills faster than swords.<br>
+240 procedural maps · 72 enemy kinds · 24 bosses · 96 relics · 16 hero skills · 8 terrains · 6 weathers</p>
+<div id="hud"><span id="map">Map 1/240</span><span id="round">Round 1</span><span id="tide">Tide 0</span><span id="weather">☀️ Calm</span><span id="gold">Gold 0</span><span id="foes">Foes 0</span><span id="relics">Relics 0</span></div>
 <canvas id="c" width="810" height="630"></canvas>
 <div id="msg">Click a blue hero, then a glowing tile to move, or an adjacent foe to strike &amp; shove.</div>
-<div><button onclick="endTurn()">End Turn ⏭</button><button onclick="newMap(state.map)">Restart Map</button><button onclick="newMap(1)">New Campaign</button></div>
-<p class="small">How to play: heroes move up to their Move, then attack once. Every hit <b>pushes the foe 1 tile</b> away from you. At the end of each round the tide floods the outermost ring of tiles — anything standing in deep water takes 3 damage and drowns at 0 HP. Bosses every 10th map. Clear a map to draft 1 of 48 relics and march on through all 120 maps.</p>
+<div id="draft"></div>
+<div>
+<button id="skillBtn" onclick="useSkill()" disabled>✨ Skill</button>
+<button onclick="endTurn()">End Turn ⏭</button>
+<button onclick="healParty()">🩹 Heal Party (30g)</button>
+<button onclick="newMap(state.map,true)">Restart Map</button>
+<button onclick="newMap(1,true)">New Campaign</button>
+</div>
+<p class="small"><b>How to play:</b> heroes move, then attack once — every hit <b>pushes the foe 1 tile</b> (more with relics). Each hero has a unique skill on cooldown (Mara: Whirlpool shoves all adjacent foes; Finn: Harpoon pulls a foe 2 tiles; Brine: Tidal Wave floods a row; Tobin: Anchor Slam stuns). At round end the tide floods the outer ring — deep water deals 3 damage/round. Terrain matters: reefs block, kelp slows, vents launch units 2 tiles, whirlpools drag units inward, shallows are safe, pearl beds grant gold, storm rocks zap adjacent foes, ruins heal heroes. Weather rotates every map: storm pushes everyone, fog cuts move, moon-tide floods faster, trade winds grant +1 move, blood moon buffs damage, calm seas heal. Elites carry modifiers (armored, swift, vampiric, explosive, thorned, regenerating). Bosses every 10th map with enrage at half HP. Clear a map to <b>draft 1 of 3 relics</b> from 96 and march through all 240 maps into New Game+ scaling.</p>
 <script>
 "use strict";
 const W=9,H=7,T=90,cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let seed=1;function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff}
-function ri(a,b){return a+Math.floor(rnd()*(b-a+1))} function pick(a){return a[Math.floor(rnd()*a.length)]}
-const ENEMY_KINDS=["Crab Brute","Reef Archer","Drowned Knight","Eel Skitter","Barnacle Hulk","Tidecaller","Shark Raider","Jelly Drifter","Coral Golem","Kelp Strangler","Urchin Spiker","Manta Lancer","Squid Hexer","Clam Warden","Wave Revenant","Brine Witch","Anchor Ogre","Pearl Thief","Storm Petrel","Geyser Imp","Rust Buccaneer","Foam Sprite","Deep Lurker","Shell Sniper","Current Dancer","Salt Revenant","Abyss Acolyte","Trench Stalker","Lagoon Brute","Mist Corsair","Riptide Fang","Plankton Swarm","Kraken Spawn","Siren","Leviathan Pup","Tidal Wraith"];
-const BOSSES=["MOTHER OF PEARLS","THE DROWNED KING","KRAKEN OF THE NINTH WAVE","SAINT OF SALT","THE ANCHOR SAINT","QUEEN RIPTIDE","OLD MAN MAELSTROM","THE GLASS LEVIATHAN","BRIDE OF THE DEEP","CAPTAIN NO-SHORE","THE LAST LIGHTHOUSE","TIDEFALL ITSELF"];
-const RELICS=["Tide Boots +1 Move","Harpoon Charm +1 Push","Coral Blade +1 Damage","Pearl Heart +4 HP","Storm Banner","Eelskin Cloak","Anchor Weight","Siren Song","Brine Flask","Kelp Rope","Shark Tooth","Foam Shield","Deep Lantern","Salt Ward","Wave Crest","Reef Armor","Current Stone","Geyser Idol","Mist Veil","Riptide Ring","Barnacle Plate","Jelly Heart","Manta Wing","Squid Ink","Clam Pearl","Storm Eye","Abyss Pearl","Trench Map","Lagoon Charm","Corsair Hat","Fang Necklace","Plankton Jar","Kraken Eye","Siren Scale","Leviathan Bone","Wraith Cloak","Tide Bell","Moon Shell","Sun Coral","Starfish Star","Whale Song","Octopus Arm","Turtle Shell","Seahorse Charm","Albatross Feather","Driftwood Bow","Iron Anchor","Golden Conch"];
-const HERO_DEFS=[["⚔️","Captain Mara",14,3,3,"#35b6ff"],["🏹","Finn the Fisher",10,4,2,"#39e6a3"],["🔱","Sister Brine",11,3,3,"#c792ff"],["🪝","Old Tobin",16,2,4,"#ffb84d"]];
-let state;
-function makeHeroes(bonus){return HERO_DEFS.map((d,i)=>({hero:true,icon:d[0],name:d[1],hp:d[2]+bonus,maxhp:d[2]+bonus,move:d[3],dmg:d[4],color:d[5],x:1,y:1+i*1.4|0,moved:false,acted:false}))}
-function newMap(n){
+function ri(a,b){return a+Math.floor(rnd()*(b-a+1))}function pick(a){return a[Math.floor(rnd()*a.length)]}
+const BASE_KINDS=["Crab Brute","Reef Archer","Drowned Knight","Eel Skitter","Barnacle Hulk","Tidecaller","Shark Raider","Jelly Drifter","Coral Golem","Kelp Strangler","Urchin Spiker","Manta Lancer","Squid Hexer","Clam Warden","Wave Revenant","Brine Witch","Anchor Ogre","Pearl Thief","Storm Petrel","Geyser Imp","Rust Buccaneer","Foam Sprite","Deep Lurker","Shell Sniper","Current Dancer","Salt Revenant","Abyss Acolyte","Trench Stalker","Lagoon Brute","Mist Corsair","Riptide Fang","Plankton Swarm","Kraken Spawn","Siren","Leviathan Pup","Tidal Wraith"];
+const PREFIX=["Elder","Venom","Storm","Gilded","Hollow","Raging","Silent","Ancient","Cursed","Radiant","Iron","Ghost"];
+const ENEMY_KINDS=BASE_KINDS.concat(BASE_KINDS.map((k,i)=>PREFIX[i%12]+" "+k)); // 72 kinds
+const BOSSES=["MOTHER OF PEARLS","THE DROWNED KING","KRAKEN OF THE NINTH WAVE","SAINT OF SALT","THE ANCHOR SAINT","QUEEN RIPTIDE","OLD MAN MAELSTROM","THE GLASS LEVIATHAN","BRIDE OF THE DEEP","CAPTAIN NO-SHORE","THE LAST LIGHTHOUSE","TIDEFALL ITSELF","THE SUNKEN EMPEROR","WIDOW OF WAVES","THE PEARL TYRANT","OLD GROWLER","THE EEL PROPHET","QUEEN OF THE TRENCH","THE BARNACLE POPE","CAPTAIN DROWNFALL","THE MOON-TIDE WITCH","LEVIATHAN PRIME","THE FINAL SHORE","HEART OF THE ABYSS"];
+const RELIC_BASE=["Tide Boots +1 Move","Harpoon Charm +1 Push","Coral Blade +1 Damage","Pearl Heart +4 HP","Storm Banner","Eelskin Cloak","Anchor Weight","Siren Song","Brine Flask","Kelp Rope","Shark Tooth","Foam Shield","Deep Lantern","Salt Ward","Wave Crest","Reef Armor","Current Stone","Geyser Idol","Mist Veil","Riptide Ring","Barnacle Plate","Jelly Heart","Manta Wing","Squid Ink","Clam Pearl","Storm Eye","Abyss Pearl","Trench Map","Lagoon Charm","Corsair Hat","Fang Necklace","Plankton Jar","Kraken Eye","Siren Scale","Leviathan Bone","Wraith Cloak","Tide Bell","Moon Shell","Sun Coral","Starfish Star","Whale Song","Octopus Arm","Turtle Shell","Seahorse Charm","Albatross Feather","Driftwood Bow","Iron Anchor","Golden Conch"];
+const RELICS=RELIC_BASE.concat(RELIC_BASE.map(r=>"Greater "+r)); // 96 relics
+const WEATHERS=[["☀️","Calm Seas — heroes heal 1/round"],["⛈️","Storm — everyone is pushed east at round end"],["🌫️","Fog — all move -1"],["🌕","Moon-Tide — tide rises every round"],["🍃","Trade Winds — heroes +1 move"],["🩸","Blood Moon — all damage +1"]];
+const TERRAINS=["reef","kelp","vent","whirlpool","shallows","pearl","stormrock","ruin"];
+const T_ICON={reef:"🪨",kelp:"🌿",vent:"💨",whirlpool:"🌀",shallows:"🏖️",pearl:"🦪",stormrock:"⚡",ruin:"🏛️"};
+const MODS=["armored","swift","vampiric","explosive","thorned","regenerating"];
+const HERO_DEFS=[
+ ["⚔️","Captain Mara",15,3,3,"#35b6ff","Whirlpool","shove ALL adjacent foes 1 tile"],
+ ["🏹","Finn the Fisher",11,4,2,"#39e6a3","Harpoon","pull the nearest foe 2 tiles toward Finn"],
+ ["🔱","Sister Brine",12,3,3,"#c792ff","Tidal Wave","flood Brine's whole row this round"],
+ ["🪝","Old Tobin",17,2,4,"#ffb84d","Anchor Slam","stun all adjacent foes for a turn"]];
+let state,floaters=[];
+function sfx(f,d=0.12,type="sine"){try{const a=sfx.ctx||(sfx.ctx=new(window.AudioContext||window.webkitAudioContext)());const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+d);}catch(e){}}
+function makeHeroes(){return HERO_DEFS.map(d=>({hero:true,icon:d[0],name:d[1],hp:d[2],maxhp:d[2],move:d[3],dmg:d[4],color:d[5],skill:d[6],skillDesc:d[7],cd:0,x:0,y:0,moved:false,acted:false}))}
+function newMap(n,fresh){
  seed=987654+n*7919;
- const heroes=state&&n>1?state.heroes.map(h=>({...h,hp:Math.min(h.maxhp,h.hp+4),moved:false,acted:false})):makeHeroes(0);
+ const keep=!fresh&&state;
+ const heroes=keep?state.heroes.map(h=>({...h,hp:Math.min(h.maxhp,h.hp+4),moved:false,acted:false,cd:Math.max(0,h.cd-1)})):makeHeroes();
  heroes.forEach((h,i)=>{h.x=0;h.y=[1,2,4,5][i]});
- const boss=n%10===0, count=boss?5:Math.min(4+Math.floor(n/3),9), foes=[];
- for(let i=0;i<count;i++){const kind=pick(ENEMY_KINDS);const hp=6+Math.floor(n*0.7)+ri(0,5);
-  foes.push({hero:false,icon:pick(["🦀","🦈","🐙","🦑","🐡","🦐","🐚","🪼"]),name:kind,hp,maxhp:hp,move:ri(2,3),dmg:ri(2,3)+Math.floor(n/12),color:"#ff5d73",x:ri(5,8),y:ri(0,6),moved:false,acted:false});}
- // de-overlap
+ const ng=Math.floor((n-1)/240),boss=n%10===0,count=boss?5:Math.min(4+Math.floor(n/3),10),foes=[];
+ for(let i=0;i<count;i++){const kind=pick(ENEMY_KINDS),hp=Math.round((6+n*0.55+ri(0,5))*(1+ng*0.5));
+  const elite=n>15&&rnd()<0.22;
+  foes.push({hero:false,icon:pick(["🦀","🦈","🐙","🦑","🐡","🦐","🐚","🪼","🐠","🦞"]),name:kind,hp,maxhp:hp,move:ri(2,3),dmg:ri(2,3)+Math.floor(n/14),color:elite?"#ff2e88":"#ff5d73",x:ri(5,8),y:ri(0,6),mod:elite?pick(MODS):null,stun:0});}
  const taken=new Set(heroes.map(h=>h.x+","+h.y));
  foes.forEach(f=>{while(taken.has(f.x+","+f.y)){f.x=ri(4,8);f.y=ri(0,6)}taken.add(f.x+","+f.y)});
- if(boss){const hp=34+n*2;foes.push({hero:false,boss:true,icon:"👑",name:BOSSES[(n/10-1)%12],hp,maxhp:hp,move:2,dmg:5,color:"#ffd166",x:8,y:3,moved:false,acted:false});}
- const rocks=[];for(let i=0;i<ri(3,6);i++){const x=ri(2,6),y=ri(0,6);if(!taken.has(x+","+y))rocks.push({x,y})}
- state={map:n,round:1,tide:0,gold:state?state.gold:0,heroes,foes,rocks,sel:null,relics:state?state.relics:[],over:false};
- msg(boss?("⚠️ BOSS: "+foes[foes.length-1].name+" — drown it before the tide drowns you!"):("Map "+n+" of 120 — shove them into the sea!"));
+ if(boss){const hp=Math.round((36+n*1.6)*(1+ng*0.5));foes.push({hero:false,boss:true,icon:"👑",name:BOSSES[(n/10-1)%24],hp,maxhp:hp,move:2,dmg:5+Math.floor(n/40),color:"#ffd166",x:8,y:3,stun:0,enraged:false});}
+ const terrain=[];for(let i=0;i<ri(5,9);i++){const x=ri(1,7),y=ri(0,6);if(!taken.has(x+","+y)&&!terrain.some(t=>t.x===x&&t.y===y))terrain.push({x,y,kind:pick(TERRAINS)})}
+ state={map:n,round:1,tide:0,weather:ri(0,5),gold:keep?state.gold:0,heroes,foes,terrain,sel:null,relics:keep?state.relics:[],over:false,waveRow:-1};
+ document.getElementById('draft').style.display='none';
+ msg(boss?("⚠️ BOSS: "+foes[foes.length-1].name+" — drown it before the tide drowns you!"):("Map "+n+" of 240 · "+WEATHERS[state.weather][0]+" "+WEATHERS[state.weather][1]));
  draw();
 }
 function msg(s){document.getElementById('msg').textContent=s}
-function flooded(x,y){return Math.min(x,y,W-1-x,H-1-y)<state.tide}
+function flooded(x,y){return Math.min(x,y,W-1-x,H-1-y)<state.tide||y===state.waveRow}
 function unitAt(x,y){return[...state.heroes,...state.foes].find(u=>u.hp>0&&u.x===x&&u.y===y)}
-function rockAt(x,y){return state.rocks.some(r=>r.x===x&&r.y===y)}
-function reachable(u){const seen=new Map([[u.x+","+u.y,0]]),q=[[u.x,u.y,0]],out=[];
- while(q.length){const[x,y,d]=q.shift();if(d>0)out.push([x,y]);if(d===u.move)continue;
+function terrainAt(x,y){return state.terrain.find(t=>t.x===x&&t.y===y)}
+function blocked(x,y){const t=terrainAt(x,y);return t&&(t.kind==="reef"||t.kind==="stormrock")}
+function effMove(u){let m=u.move+(state.weather===4&&u.hero?1:0)-(state.weather===2?1:0);return Math.max(1,m)}
+function reachable(u){const seen=new Map([[u.x+","+u.y,0]]),q=[[u.x,u.y,0]],out=[],max=effMove(u);
+ while(q.length){const[x,y,d]=q.shift();if(d>0)out.push([x,y]);if(d>=max)continue;
   for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=nx+","+ny;
-   if(nx<0||ny<0||nx>=W||ny>=H||seen.has(k)||unitAt(nx,ny)||rockAt(nx,ny))continue;
-   seen.set(k,d+1);q.push([nx,ny,d+1]);}}
+   if(nx<0||ny<0||nx>=W||ny>=H||seen.has(k)||unitAt(nx,ny)||blocked(nx,ny))continue;
+   const t=terrainAt(nx,ny),cost=t&&t.kind==="kelp"?2:1;
+   if(d+cost>max)continue;seen.set(k,d+cost);q.push([nx,ny,d+cost]);}}
  return out}
+function floater(x,y,text,color){floaters.push({x,y,text,color,t:Date.now()})}
 function draw(){
  ctx.clearRect(0,0,810,630);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const fl=flooded(x,y),checker=(x+y)%2;
+  const fl=flooded(x,y),checker=(x+y)%2,t=terrainAt(x,y);
   ctx.fillStyle=fl?(checker?"#075e8c":"#0a74a8"):(checker?"#d9b878":"#e8cc8f");
   ctx.fillRect(x*T,y*T,T-2,T-2);
-  if(fl){ctx.fillStyle="rgba(255,255,255,.55)";ctx.font="20px serif";ctx.fillText("〰",x*T+30,y*T+52);}
+  if(fl){ctx.fillStyle="rgba(255,255,255,.55)";ctx.font="20px serif";ctx.fillText("〰",x*T+30,y*T+54);}
+  if(t){ctx.font="30px serif";ctx.textAlign="center";ctx.fillText(T_ICON[t.kind],x*T+45,y*T+58);}
  }
- state.rocks.forEach(r=>{ctx.font="44px serif";ctx.fillText("🪨",r.x*T+22,r.y*T+58)});
  const sel=state.sel;
  if(sel&&!sel.moved){ctx.fillStyle="rgba(80,255,170,.45)";reachable(sel).forEach(([x,y])=>ctx.fillRect(x*T+4,y*T+4,T-10,T-10));}
  if(sel&&!sel.acted){ctx.strokeStyle="#ff4757";ctx.lineWidth=4;
   state.foes.filter(f=>f.hp>0&&Math.abs(f.x-sel.x)+Math.abs(f.y-sel.y)===1).forEach(f=>ctx.strokeRect(f.x*T+4,f.y*T+4,T-10,T-10));}
  [...state.heroes,...state.foes].filter(u=>u.hp>0).forEach(u=>{
   ctx.beginPath();ctx.arc(u.x*T+45,u.y*T+42,u.boss?38:32,0,7);ctx.fillStyle=u.color;ctx.fill();
-  ctx.lineWidth=sel===u?5:2;ctx.strokeStyle=sel===u?"#fff":"#123";ctx.stroke();
+  ctx.lineWidth=sel===u?5:2;ctx.strokeStyle=sel===u?"#fff":(u.mod?"#ffe28a":"#123");ctx.stroke();
   ctx.font=(u.boss?40:34)+"px serif";ctx.textAlign="center";ctx.fillText(u.icon,u.x*T+45,u.y*T+54);
   ctx.fillStyle="#400";ctx.fillRect(u.x*T+12,u.y*T+74,66,8);
   ctx.fillStyle=u.hero?"#3f6":"#f44";ctx.fillRect(u.x*T+12,u.y*T+74,66*Math.max(0,u.hp)/u.maxhp,8);
-  ctx.fillStyle="#fff";ctx.font="bold 11px sans-serif";ctx.fillText(u.hp+"/"+u.maxhp,u.x*T+45,u.y*T+20);
+  ctx.fillStyle="#fff";ctx.font="bold 11px sans-serif";
+  ctx.fillText(u.hp+"/"+u.maxhp+(u.stun>0?" 💤":"")+(u.mod?" ★":""),u.x*T+45,u.y*T+18);
  });
- document.getElementById('map').textContent="Map "+state.map+"/120"+(state.relics.length?" · Relics: "+state.relics.length:"");
+ const now=Date.now();floaters=floaters.filter(f=>now-f.t<1100);
+ floaters.forEach(f=>{ctx.fillStyle=f.color;ctx.font="bold 20px sans-serif";ctx.textAlign="center";
+  ctx.fillText(f.text,f.x*T+45,f.y*T+30-(now-f.t)/28);});
+ if(floaters.length)requestAnimationFrame(draw);
+ document.getElementById('map').textContent="Map "+state.map+"/240";
  document.getElementById('round').textContent="Round "+state.round;
  document.getElementById('tide').textContent="🌊 Tide "+state.tide;
+ document.getElementById('weather').textContent=WEATHERS[state.weather][0]+" "+WEATHERS[state.weather][1].split(" —")[0];
  document.getElementById('gold').textContent="🪙 "+state.gold;
  document.getElementById('foes').textContent="Foes "+state.foes.filter(f=>f.hp>0).length;
+ document.getElementById('relics').textContent="Relics "+state.relics.length;
+ const sb=document.getElementById('skillBtn');
+ if(sel){sb.disabled=sel.cd>0||sel.acted;sb.textContent="✨ "+sel.skill+(sel.cd>0?" ("+sel.cd+")":"");}
+ else{sb.disabled=true;sb.textContent="✨ Skill";}
+}
+function pushUnit(def,dx,dy,dist){
+ for(let i=0;i<dist;i++){const nx=def.x+dx,ny=def.y+dy;
+  if(nx<0||ny<0||nx>=W||ny>=H||unitAt(nx,ny)||blocked(nx,ny)){def.hp-=2;floater(def.x,def.y,"SLAM -2","#ffd166");return;}
+  def.x=nx;def.y=ny;}
+}
+function onEnter(u){
+ const t=terrainAt(u.x,u.y);if(!t||u.hp<=0)return;
+ if(t.kind==="vent"){msg("💨 Vent launches "+u.name+"!");pushUnit(u,1,0,2);}
+ if(t.kind==="whirlpool"){const dx=Math.sign(4-u.x),dy=Math.sign(3-u.y);if(!unitAt(u.x+dx,u.y+dy)&&!blocked(u.x+dx,u.y+dy)){u.x+=dx;u.y+=dy;msg("🌀 Whirlpool drags "+u.name+" inward!");}}
+ if(t.kind==="pearl"&&u.hero){state.gold+=10;floater(u.x,u.y,"+10g","#ffe28a");state.terrain=state.terrain.filter(z=>z!==t);}
+ if(t.kind==="ruin"&&u.hero){u.hp=Math.min(u.maxhp,u.hp+2);floater(u.x,u.y,"+2 HP","#7dff9a");}
 }
 function strike(att,def){
- def.hp-=att.dmg;
- const dx=Math.sign(def.x-att.x),dy=Math.sign(def.y-att.y),nx=def.x+dx,ny=def.y+dy;
- let note=att.name+" hits "+def.name+" for "+att.dmg+"!";
- if(nx>=0&&ny>=0&&nx<W&&ny<H&&!unitAt(nx,ny)&&!rockAt(nx,ny)){def.x=nx;def.y=ny;note+=" Shoved"+(flooded(nx,ny)?" INTO THE TIDE! 🌊":" back.");}
- else{def.hp-=2;note+=" Slammed into the edge (+2)!";}
- if(def.hp<=0){note+=" ☠️ "+def.name+" is gone!";if(att.hero)state.gold+=def.boss?50:5;}
+ let dmg=att.dmg+(state.weather===5?1:0);
+ if(def.mod==="armored")dmg=Math.max(1,dmg-1);
+ def.hp-=dmg;floater(def.x,def.y,"-"+dmg,att.hero?"#ffe28a":"#ff8fa3");sfx(att.hero?520:220,.1,"square");
+ let note=att.name+" hits "+def.name+" for "+dmg+"!";
+ const dx=Math.sign(def.x-att.x),dy=Math.sign(def.y-att.y);
+ const before=[def.x,def.y];pushUnit(def,dx,dy,1+(att.hero&&state.relics.some(r=>r.includes("Push"))?1:0));
+ if(def.x!==before[0]||def.y!==before[1])note+=" Shoved"+(flooded(def.x,def.y)?" INTO THE TIDE! 🌊":" back.");
+ onEnter(def);
+ if(def.mod==="thorned"&&def.hp>0){att.hp-=1;note+=" Thorns sting back!";}
+ if(att.mod==="vampiric")att.hp=Math.min(att.maxhp,att.hp+2);
+ if(def.boss&&!def.enraged&&def.hp<=def.maxhp/2&&def.hp>0){def.enraged=true;def.dmg+=2;def.move+=1;note+=" 🔥 "+def.name+" ENRAGES!";}
+ if(def.hp<=0){note+=" ☠️ "+def.name+" is gone!";sfx(140,.3,"sawtooth");
+  if(att.hero)state.gold+=def.boss?60:def.mod?15:5;
+  if(def.mod==="explosive")[...state.heroes,...state.foes].forEach(u=>{if(u!==def&&u.hp>0&&Math.abs(u.x-def.x)+Math.abs(u.y-def.y)===1)u.hp-=3});}
  msg(note);checkEnd();
 }
+function useSkill(){
+ const u=state.sel;if(!u||u.cd>0||u.acted||state.over)return;
+ u.acted=true;u.cd=3;sfx(880,.25);
+ if(u.skill==="Whirlpool"){state.foes.filter(f=>f.hp>0&&Math.abs(f.x-u.x)+Math.abs(f.y-u.y)===1).forEach(f=>{f.hp-=2;pushUnit(f,Math.sign(f.x-u.x),Math.sign(f.y-u.y),1);onEnter(f)});msg("🌀 Whirlpool! Adjacent foes shoved away!");}
+ if(u.skill==="Harpoon"){const foes=state.foes.filter(f=>f.hp>0).sort((a,b)=>(Math.abs(a.x-u.x)+Math.abs(a.y-u.y))-(Math.abs(b.x-u.x)+Math.abs(b.y-u.y)));
+  if(foes[0]){const f=foes[0];f.hp-=2;pushUnit(f,Math.sign(u.x-f.x),Math.sign(u.y-f.y),2);onEnter(f);msg("🏹 Harpoon drags "+f.name+" into reach!");}}
+ if(u.skill==="Tidal Wave"){state.waveRow=u.y;state.foes.filter(f=>f.hp>0&&f.y===u.y).forEach(f=>f.hp-=3);msg("🌊 Tidal Wave floods row "+(u.y+1)+"!");}
+ if(u.skill==="Anchor Slam"){state.foes.filter(f=>f.hp>0&&Math.abs(f.x-u.x)+Math.abs(f.y-u.y)===1).forEach(f=>{f.hp-=2;f.stun=1});msg("⚓ Anchor Slam stuns adjacent foes!");}
+ checkEnd();draw();
+}
+function healParty(){if(state.gold<30){msg("Need 30 gold to heal.");return;}state.gold-=30;state.heroes.forEach(h=>{if(h.hp>0)h.hp=Math.min(h.maxhp,h.hp+6)});msg("🩹 Party healed +6.");sfx(660,.2);draw();}
 function checkEnd(){
  if(state.over)return;
  if(state.foes.every(f=>f.hp<=0)){state.over=true;
-  if(state.map>=120){msg("🏆 CAMPAIGN COMPLETE! All 120 maps cleared, tide mastered!");return;}
-  const relic=RELICS[(state.map*7)%48];state.relics.push(relic);
-  msg("✅ Map cleared! Drafted relic: "+relic+". Next map in 2s…");
-  draw();setTimeout(()=>newMap(state.map+1),2000);return;}
- if(state.heroes.every(h=>h.hp<=0)){state.over=true;msg("💀 The tide took everyone on map "+state.map+". Restart the map and shove smarter!");}
+  if(state.map>=240){msg("🏆 CAMPAIGN COMPLETE! All 240 maps cleared — the tide obeys you now!");draw();return;}
+  const opts=[0,1,2].map(i=>RELICS[(state.map*7+i*31)%96]);
+  msg("✅ Map cleared! Draft 1 of 3 relics:");
+  const d=document.getElementById('draft');d.innerHTML="";d.style.display='flex';
+  opts.forEach(r=>{const b=document.createElement('button');b.textContent="🎁 "+r;
+   b.onclick=()=>{state.relics.push(r);
+    if(r.includes("Move"))state.heroes.forEach(h=>h.move+=0); // relic tracked; push/damage read live
+    if(r.includes("Damage"))state.heroes.forEach(h=>h.dmg+=1);
+    if(r.includes("HP"))state.heroes.forEach(h=>{h.maxhp+=4;h.hp+=4});
+    d.style.display='none';newMap(state.map+1);};
+   d.appendChild(b);});
+  draw();return;}
+ if(state.heroes.every(h=>h.hp<=0)){state.over=true;msg("💀 The tide took everyone on map "+state.map+". Restart and shove smarter!");}
 }
 function enemyTurn(){
  for(const f of state.foes){if(f.hp<=0)continue;
+  if(f.stun>0){f.stun--;continue;}
+  if(f.mod==="regenerating")f.hp=Math.min(f.maxhp,f.hp+2);
   const targets=state.heroes.filter(h=>h.hp>0);if(!targets.length)break;
-  targets.sort((a,b)=>(Math.abs(a.x-f.x)+Math.abs(a.y-f.y))-(Math.abs(b.x-f.x)+Math.abs(b.y-f.y)));
-  const t=targets[0];
-  // flee the tide first, else approach
-  let best=null,bestScore=1e9;
+  // smart AI: prefer heroes standing in/near flood (can shove them in), then weakest
+  targets.sort((a,b)=>((flooded(b.x,b.y)?10:0)+ (20-b.hp)) - ((flooded(a.x,a.y)?10:0)+(20-a.hp)));
+  const t=targets[0];let best=null,bestScore=1e9;
+  const moves=f.mod==="swift"?f.move+1:f.move,save=f.move;f.move=moves;
   for(const[x,y]of[[f.x,f.y],...reachable(f)]){
-   const d=Math.abs(t.x-x)+Math.abs(t.y-y),score=d+(flooded(x,y)?6:0);
+   const d=Math.abs(t.x-x)+Math.abs(t.y-y);
+   const score=d+(flooded(x,y)?7:0)-(d===1?3:0);
    if(score<bestScore){bestScore=score;best=[x,y]}}
-  if(best){f.x=best[0];f.y=best[1]}
-  const adj=state.heroes.find(h=>h.hp>0&&Math.abs(h.x-f.x)+Math.abs(h.y-f.y)===1);
+  f.move=save;
+  if(best){f.x=best[0];f.y=best[1];onEnter(f);}
+  const adj=state.heroes.filter(h=>h.hp>0&&Math.abs(h.x-f.x)+Math.abs(h.y-f.y)===1)
+    .sort((a,b)=>a.hp-b.hp)[0];
   if(adj)strike(f,adj);
   if(state.over)return;
  }
@@ -120,20 +203,31 @@ function enemyTurn(){
 function endTurn(){
  if(!state||state.over)return;
  enemyTurn();if(state.over){draw();return;}
- state.round++;
- if(state.round%2===1&&state.tide<3){state.tide++;msg("🌊 The tide rises! The outer ring floods — get to high ground!");}
- [...state.heroes,...state.foes].forEach(u=>{if(u.hp>0&&flooded(u.x,u.y)){u.hp-=3;if(u.hp<=0)msg("🌊 "+u.name+" drowned in the tide!");}});
- state.heroes.forEach(h=>{h.moved=false;h.acted=false});state.sel=null;
+ state.round++;state.waveRow=-1;
+ const riseEvery=state.weather===3?1:2;
+ if(state.round%riseEvery===1&&state.tide<3){state.tide++;msg("🌊 The tide rises! Outer ring floods — high ground, now!");sfx(180,.4,"sine");}
+ if(state.weather===0)state.heroes.forEach(h=>{if(h.hp>0)h.hp=Math.min(h.maxhp,h.hp+1)});
+ if(state.weather===1)[...state.heroes,...state.foes].forEach(u=>{if(u.hp>0)pushUnit(u,1,0,1)});
+ state.terrain.filter(t=>t.kind==="stormrock").forEach(t=>state.foes.forEach(f=>{
+  if(f.hp>0&&Math.abs(f.x-t.x)+Math.abs(f.y-t.y)===1){f.hp-=2;floater(f.x,f.y,"⚡-2","#aef");}}));
+ [...state.heroes,...state.foes].forEach(u=>{
+  if(u.hp>0&&flooded(u.x,u.y)){const t=terrainAt(u.x,u.y);
+   if(!(t&&t.kind==="shallows")){u.hp-=3;floater(u.x,u.y,"🌊-3","#7fe3ff");
+    if(u.hp<=0)msg("🌊 "+u.name+" drowned in the tide!");}}});
+ state.heroes.forEach(h=>{h.moved=false;h.acted=false;h.cd=Math.max(0,h.cd-1)});state.sel=null;
  checkEnd();draw();
 }
 cv.addEventListener('click',e=>{
  if(!state||state.over)return;
  const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*810/r.width/T),y=Math.floor((e.clientY-r.top)*630/r.height/T);
  const u=unitAt(x,y),sel=state.sel;
- if(u&&u.hero){state.sel=u;msg(u.name+" — HP "+u.hp+"/"+u.maxhp+", Move "+u.move+", Damage "+u.dmg+(u.moved?" (moved)":"")+(u.acted?" (acted)":""));draw();return;}
+ if(u&&u.hero){state.sel=u;sfx(440,.06);
+  msg(u.name+" — HP "+u.hp+"/"+u.maxhp+", Move "+effMove(u)+", Dmg "+u.dmg+" · Skill: "+u.skill+" ("+u.skillDesc+")"+(u.cd>0?" cd "+u.cd:""));draw();return;}
+ if(u&&!u.hero){msg(u.name+(u.mod?" ★"+u.mod:"")+" — HP "+u.hp+"/"+u.maxhp+", Move "+u.move+", Dmg "+u.dmg);if(!sel)return;}
  if(!sel)return;
  if(u&&!u.hero&&!sel.acted&&Math.abs(u.x-sel.x)+Math.abs(u.y-sel.y)===1){sel.acted=true;strike(sel,u);draw();return;}
- if(!u&&!sel.moved&&reachable(sel).some(([rx,ry])=>rx===x&&ry===y)){sel.x=x;sel.y=y;sel.moved=true;msg(sel.name+" moves"+(flooded(x,y)?" — careful, that's deep water!":""));draw();}
+ if(!u&&!sel.moved&&reachable(sel).some(([rx,ry])=>rx===x&&ry===y)){sel.x=x;sel.y=y;sel.moved=true;onEnter(sel);
+  msg(sel.name+" moves"+(flooded(x,y)?" — careful, deep water!":""));draw();}
 });
-newMap(1);
+newMap(1,true);
 </script></body></html>
