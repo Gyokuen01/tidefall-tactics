@@ -1,4 +1,5 @@
 // TIDEFALL TACTICS — entry dossier generator (stdlib only, deterministic)
+// Revision: 10-100x content jump — 240 maps, 72 enemy kinds, 24 bosses, 96 relics.
 import { writeFileSync, mkdirSync, chmodSync } from "node:fs";
 
 const dossier = {
